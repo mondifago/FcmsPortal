@@ -195,7 +195,11 @@ public static class LogicMethods
     /// <summary>
     /// Methods for Schedule Management in the General Calendar
     /// </summary>
-
+    public static DateTime GetWeekStart(DateTime date)
+    {
+        var daysSinceMonday = ((int)date.DayOfWeek - (int)DayOfWeek.Monday + FcmsConstants.DAYS_IN_WEEK) % FcmsConstants.DAYS_IN_WEEK;
+        return date.Date.AddDays(-daysSinceMonday);
+    }
     #endregion
 
     #region CURRICULUM METHODS
@@ -203,7 +207,7 @@ public static class LogicMethods
     /// Methods for Curriculum Generation and Management
     /// </summary>
 
-    
+
     #endregion
 
     #region PAYMENT METHODS
