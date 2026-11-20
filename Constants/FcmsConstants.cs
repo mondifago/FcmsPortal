@@ -51,7 +51,6 @@
         public const int SCHOOL_DAY_START_HOUR = 7;
         public const int SCHOOL_DAY_END_HOUR = 19;
         public const int NOON_HOUR = 12;
-        public const int MAX_CALENDAR_EVENTS_PER_SLOT = 3;
 
         // Schedule Defaults
         public const int DEFAULT_CLASS_DURATION_MINUTES = 60;
