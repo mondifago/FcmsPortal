@@ -1042,7 +1042,7 @@ public static class LogicMethods
         }
     }
 
-    public static (int academicYearStartYear, Semester semester, DateTime semesterStartDate, DateTime semesterEndDate, DateTime? examsStartDate)
+    public static (int academicYearStartYear, Semester semester, DateTime semesterStartDate, DateTime semesterEndDate, DateTime? examsStartDate, DateTime? midTermBreakStart, DateTime? midTermBreakEnd)
     GetAcademicPeriodFormDefaults(AcademicPeriod? currentPeriod)
     {
         if (currentPeriod != null)
@@ -1052,7 +1052,9 @@ public static class LogicMethods
                 currentPeriod.Semester,
                 currentPeriod.SemesterStartDate,
                 currentPeriod.SemesterEndDate,
-                currentPeriod.ExamsStartDate
+                currentPeriod.ExamsStartDate,
+                currentPeriod.MidTermBreakStart,
+                currentPeriod.MidTermBreakEnd
             );
         }
         else
@@ -1063,9 +1065,47 @@ public static class LogicMethods
                 semester,
                 startDate,
                 endDate,
+                null,
+                null,
                 null
             );
         }
+    }
+
+    public static string? GetAcademicPeriodDateError(AcademicPeriod period)
+    {
+        if (period.SemesterStartDate >= period.SemesterEndDate)
+        {
+            return "Semester start date must be before semester end date.";
+        }
+
+        if (period.ExamsStartDate.HasValue &&
+            (period.ExamsStartDate.Value < period.SemesterStartDate || period.ExamsStartDate.Value > period.SemesterEndDate))
+        {
+            return "Exams start date must fall within the semester dates.";
+        }
+
+        if (!period.MidTermBreakStart.HasValue || !period.MidTermBreakEnd.HasValue)
+        {
+            return "Mid-term break start and end dates are required.";
+        }
+
+        if (period.MidTermBreakStart.Value > period.MidTermBreakEnd.Value)
+        {
+            return "Mid-term break start date must be on or before its end date.";
+        }
+
+        if (period.MidTermBreakStart.Value <= period.SemesterStartDate || period.MidTermBreakEnd.Value >= period.SemesterEndDate)
+        {
+            return "Mid-term break must fall within the semester dates.";
+        }
+
+        if (period.ExamsStartDate.HasValue && period.MidTermBreakEnd.Value >= period.ExamsStartDate.Value)
+        {
+            return "Mid-term break must end before exams start.";
+        }
+
+        return null;
     }
     #endregion
 }
