@@ -1108,4 +1108,139 @@ public static class LogicMethods
         return null;
     }
     #endregion
+
+    #region CARRY-OVER METHODS
+    /// <summary>
+    /// Teaching week of a date within a period, counted from 0 in Monday-to-Friday weeks
+    /// from the week the term starts, skipping weeks the mid-term break fully covers.
+    /// Null when the date falls in one of those break weeks.
+    /// </summary>
+    public static int? GetTeachingWeek(DateTime date, AcademicPeriod period)
+    {
+        var calendarWeek = GetCalendarWeek(date, period.SemesterStartDate);
+        var (firstBreakWeek, breakWeekCount) = GetFullBreakWeeks(period);
+
+        if (breakWeekCount == 0 || calendarWeek < firstBreakWeek)
+        {
+            return calendarWeek;
+        }
+
+        if (calendarWeek < firstBreakWeek + breakWeekCount)
+        {
+            return null;
+        }
+
+        return calendarWeek - breakWeekCount;
+    }
+
+    /// <summary>
+    /// Moves a date from one period's layout to another's: same teaching week, same weekday,
+    /// same time. A date inside a full break week of the old layout lands in the new break.
+    /// </summary>
+    public static DateTime RedateToPeriod(DateTime date, AcademicPeriod fromPeriod, AcademicPeriod toPeriod)
+    {
+        var timeIntoWeek = date - GetWeekStart(date);
+        var targetWeek = GetTargetCalendarWeek(date, fromPeriod, toPeriod);
+
+        return GetWeekStart(toPeriod.SemesterStartDate)
+            .AddDays(targetWeek * FcmsConstants.DAYS_IN_WEEK)
+            .Add(timeIntoWeek);
+    }
+
+    /// <summary>
+    /// Everything wrong with a lesson's date in a period. An empty list means the date is fine.
+    /// </summary>
+    public static List<ScheduleDateIssue> GetScheduleDateIssues(DateTime date, AcademicPeriod period, IEnumerable<DateTime> publicHolidays)
+    {
+        var day = date.Date;
+        var issues = new List<ScheduleDateIssue>();
+
+        if (day.DayOfWeek == DayOfWeek.Saturday || day.DayOfWeek == DayOfWeek.Sunday)
+        {
+            issues.Add(ScheduleDateIssue.Weekend);
+        }
+
+        if (day < period.SemesterStartDate.Date)
+        {
+            issues.Add(ScheduleDateIssue.BeforeTermStart);
+        }
+
+        if (day > period.SemesterEndDate.Date)
+        {
+            issues.Add(ScheduleDateIssue.AfterTermEnd);
+        }
+
+        if (period.ExamsStartDate.HasValue && day >= period.ExamsStartDate.Value.Date)
+        {
+            issues.Add(ScheduleDateIssue.DuringExams);
+        }
+
+        if (period.MidTermBreakStart.HasValue && period.MidTermBreakEnd.HasValue &&
+            day >= period.MidTermBreakStart.Value.Date && day <= period.MidTermBreakEnd.Value.Date)
+        {
+            issues.Add(ScheduleDateIssue.InMidTermBreak);
+        }
+
+        if (publicHolidays.Any(holiday => holiday.Date == day))
+        {
+            issues.Add(ScheduleDateIssue.PublicHoliday);
+        }
+
+        return issues;
+    }
+
+    private static int GetCalendarWeek(DateTime date, DateTime termStart)
+    {
+        return (GetWeekStart(date) - GetWeekStart(termStart)).Days / FcmsConstants.DAYS_IN_WEEK;
+    }
+
+    private static (int firstWeek, int weekCount) GetFullBreakWeeks(AcademicPeriod period)
+    {
+        if (!period.MidTermBreakStart.HasValue || !period.MidTermBreakEnd.HasValue)
+        {
+            return (0, 0);
+        }
+
+        var breakStart = period.MidTermBreakStart.Value.Date;
+        var breakEnd = period.MidTermBreakEnd.Value.Date;
+        var breakStartWeek = GetWeekStart(breakStart);
+        var firstFullMonday = breakStart == breakStartWeek ? breakStartWeek : breakStartWeek.AddDays(FcmsConstants.DAYS_IN_WEEK);
+        var firstFullFriday = firstFullMonday.AddDays(FcmsConstants.SCHOOL_DAYS_IN_WEEK - 1);
+
+        if (breakEnd < firstFullFriday)
+        {
+            return (GetCalendarWeek(breakStart, period.SemesterStartDate), 0);
+        }
+
+        var weekCount = (breakEnd - firstFullFriday).Days / FcmsConstants.DAYS_IN_WEEK + 1;
+        return (GetCalendarWeek(firstFullMonday, period.SemesterStartDate), weekCount);
+    }
+
+    private static int GetCalendarWeekForTeachingWeek(int teachingWeek, AcademicPeriod period)
+    {
+        var (firstBreakWeek, breakWeekCount) = GetFullBreakWeeks(period);
+
+        if (breakWeekCount == 0 || teachingWeek < firstBreakWeek)
+        {
+            return teachingWeek;
+        }
+
+        return teachingWeek + breakWeekCount;
+    }
+
+    private static int GetTargetCalendarWeek(DateTime date, AcademicPeriod fromPeriod, AcademicPeriod toPeriod)
+    {
+        var teachingWeek = GetTeachingWeek(date, fromPeriod);
+        if (teachingWeek.HasValue)
+        {
+            return GetCalendarWeekForTeachingWeek(teachingWeek.Value, toPeriod);
+        }
+
+        var (fromFirstBreakWeek, _) = GetFullBreakWeeks(fromPeriod);
+        var (toFirstBreakWeek, toBreakWeekCount) = GetFullBreakWeeks(toPeriod);
+        var weekIntoBreak = GetCalendarWeek(date, fromPeriod.SemesterStartDate) - fromFirstBreakWeek;
+
+        return toFirstBreakWeek + Math.Min(weekIntoBreak, Math.Max(toBreakWeekCount - 1, 0));
+    }
+    #endregion
 }

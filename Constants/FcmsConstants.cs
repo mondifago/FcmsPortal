@@ -47,6 +47,7 @@
 
         // Calendar 
         public const int DAYS_IN_WEEK = 7;
+        public const int SCHOOL_DAYS_IN_WEEK = 5;
         public const int MAX_WEEKS_IN_MONTH_VIEW = 6;
         public const int SCHOOL_DAY_START_HOUR = 7;
         public const int SCHOOL_DAY_END_HOUR = 19;
