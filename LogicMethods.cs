@@ -1189,6 +1189,36 @@ public static class LogicMethods
         return issues;
     }
 
+    /// <summary>
+    /// The earlier period of the same term that a lesson date is still laid out in, or null when the date
+    /// already belongs to toPeriod. A date belongs to the period whose first week starts nearest to it.
+    /// </summary>
+    public static AcademicPeriod? GetCarryOverSourcePeriod(DateTime date, AcademicPeriod toPeriod, IEnumerable<AcademicPeriod> periods)
+    {
+        var nearestPeriod = periods
+            .Where(period => period.Semester == toPeriod.Semester && period.SemesterStartDate < toPeriod.SemesterStartDate)
+            .Append(toPeriod)
+            .OrderBy(period => Math.Abs(GetCalendarWeek(date, period.SemesterStartDate)))
+            .ThenByDescending(period => period.SemesterStartDate)
+            .First();
+
+        return nearestPeriod == toPeriod ? null : nearestPeriod;
+    }
+
+    /// <summary>
+    /// Null when every period in a carry-over has its mid-term break set; otherwise a message naming the first one without.
+    /// </summary>
+    public static string? GetCarryOverBreakError(IEnumerable<AcademicPeriod> periods)
+    {
+        var periodWithoutBreak = periods.FirstOrDefault(period => !period.MidTermBreakStart.HasValue || !period.MidTermBreakEnd.HasValue);
+        if (periodWithoutBreak == null)
+        {
+            return null;
+        }
+
+        return $"Set the mid-term break for {periodWithoutBreak.DisplayName} in School Settings before creating this learning path.";
+    }
+
     private static int GetCalendarWeek(DateTime date, DateTime termStart)
     {
         return (GetWeekStart(date) - GetWeekStart(termStart)).Days / FcmsConstants.DAYS_IN_WEEK;
