@@ -1,4 +1,6 @@
-﻿namespace FcmsPortal.Constants
+﻿using FcmsPortal.Enums;
+
+namespace FcmsPortal.Constants
 {
     public static class FcmsConstants
     {
@@ -85,6 +87,15 @@
 
         // Authentication
         public const int AUTH_SESSION_HOURS = 1;
+
+        // Role groups for page authorization
+        public const string ROLES_PRINCIPAL_AND_UP = nameof(UserRole.Developer) + "," + nameof(UserRole.Principal);
+        public const string ROLES_ADMIN_AND_UP = ROLES_PRINCIPAL_AND_UP + "," + nameof(UserRole.Admin);
+        public const string ROLES_TEACHER_AND_UP = ROLES_ADMIN_AND_UP + "," + nameof(UserRole.Teacher);
+        public const string ROLES_EMPLOYEES = ROLES_TEACHER_AND_UP + "," + nameof(UserRole.Staff);
+        public const string ROLES_TEACHERS_AND_STUDENTS = ROLES_TEACHER_AND_UP + "," + nameof(UserRole.Student);
+        public const string ROLES_ALL_EXCEPT_STAFF = ROLES_TEACHERS_AND_STUDENTS + "," + nameof(UserRole.Guardian);
+        public const string ROLES_ALL = ROLES_EMPLOYEES + "," + nameof(UserRole.Student) + "," + nameof(UserRole.Guardian);
 
         // Validation
         public const string EMAIL_PATTERN = @"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$";
