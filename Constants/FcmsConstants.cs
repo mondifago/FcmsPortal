@@ -99,5 +99,31 @@
         public const int MAX_GRADE_REMARK_LENGTH = 50;
         public const int DEFAULT_HOMEWORK_DUE_DAYS = 7;
         public const int MIN_HOMEWORK_MAX_SCORE = 1;
+
+
+        // Public Holidays (Nigeria)
+        public static readonly (string Name, int Month, int Day)[] FIXED_PUBLIC_HOLIDAYS =
+        {
+            ("New Year's Day", 1, 1),
+            ("Workers' Day", 5, 1),
+            ("Children's Day", 5, 27),
+            ("Democracy Day", 6, 12),
+            ("Independence Day", 10, 1),
+            ("Christmas Day", 12, 25),
+            ("Boxing Day", 12, 26)
+        };
+
+        public static readonly (string Name, int DaysFromEaster)[] EASTER_PUBLIC_HOLIDAYS =
+        {
+            ("Good Friday", -2),
+            ("Easter Monday", 1)
+        };
+
+        public static readonly (string Name, int HijriMonth, int HijriDay, int Days)[] MUSLIM_PUBLIC_HOLIDAYS =
+        {
+            ("Eid el-Fitr", 10, 1, 2),
+            ("Eid el-Kabir", 12, 10, 2),
+            ("Eid el-Maulud", 3, 12, 1)
+        };
     }
 }

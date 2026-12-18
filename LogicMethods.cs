@@ -2,6 +2,7 @@
 using FcmsPortal.Enums;
 using FcmsPortal.Models;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace FcmsPortal;
 
@@ -1107,6 +1108,24 @@ public static class LogicMethods
 
         return null;
     }
+
+
+    /// <summary>
+    /// Null when a period's term dates overlap none of the other periods; otherwise a message naming the first overlap.
+    /// </summary>
+    public static string? GetAcademicPeriodOverlapError(AcademicPeriod period, IEnumerable<AcademicPeriod> otherPeriods)
+    {
+        var overlapping = otherPeriods.FirstOrDefault(other =>
+            other.SemesterStartDate.Date <= period.SemesterEndDate.Date &&
+            other.SemesterEndDate.Date >= period.SemesterStartDate.Date);
+
+        if (overlapping == null)
+        {
+            return null;
+        }
+
+        return $"These term dates overlap {overlapping.DisplayName} ({overlapping.SemesterStartDate:MMM dd, yyyy} - {overlapping.SemesterEndDate:MMM dd, yyyy}).";
+    }
     #endregion
 
     #region CARRY-OVER METHODS
@@ -1271,6 +1290,122 @@ public static class LogicMethods
         var weekIntoBreak = GetCalendarWeek(date, fromPeriod.SemesterStartDate) - fromFirstBreakWeek;
 
         return toFirstBreakWeek + Math.Min(weekIntoBreak, Math.Max(toBreakWeekCount - 1, 0));
+    }
+    #endregion
+
+    #region PUBLIC HOLIDAY METHODS
+    /// <summary>
+    /// Nigeria's national holidays that touch a date range: the fixed dates, Good Friday and Easter Monday,
+    /// and the Muslim holidays estimated from the Umm al-Qura calendar until the government announces them.
+    /// </summary>
+    public static List<PublicHoliday> GetNationalHolidays(DateTime from, DateTime to)
+    {
+        var holidays = new List<PublicHoliday>();
+
+        for (var year = from.Year; year <= to.Year; year++)
+        {
+            foreach (var (name, month, day) in FcmsConstants.FIXED_PUBLIC_HOLIDAYS)
+            {
+                var date = new DateTime(year, month, day);
+                holidays.Add(CreateHoliday(name, date, date, PublicHolidayStatus.National));
+            }
+
+            var easterSunday = GetEasterSunday(year);
+            foreach (var (name, daysFromEaster) in FcmsConstants.EASTER_PUBLIC_HOLIDAYS)
+            {
+                var date = easterSunday.AddDays(daysFromEaster);
+                holidays.Add(CreateHoliday(name, date, date, PublicHolidayStatus.National));
+            }
+        }
+
+        var hijriCalendar = new UmAlQuraCalendar();
+        if (from >= hijriCalendar.MinSupportedDateTime && to <= hijriCalendar.MaxSupportedDateTime)
+        {
+            for (var hijriYear = hijriCalendar.GetYear(from); hijriYear <= hijriCalendar.GetYear(to); hijriYear++)
+            {
+                foreach (var (name, hijriMonth, hijriDay, days) in FcmsConstants.MUSLIM_PUBLIC_HOLIDAYS)
+                {
+                    var date = hijriCalendar.ToDateTime(hijriYear, hijriMonth, hijriDay, 0, 0, 0, 0);
+                    holidays.Add(CreateHoliday(name, date, date.AddDays(days - 1), PublicHolidayStatus.Estimated));
+                }
+            }
+        }
+
+        return holidays
+            .Where(holiday => holiday.EndDate >= from.Date && holiday.StartDate <= to.Date)
+            .OrderBy(holiday => holiday.StartDate)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The national holidays for a term that don't clash with a holiday already on the list.
+    /// </summary>
+    public static List<PublicHoliday> GetNewNationalHolidays(AcademicPeriod period, IEnumerable<PublicHoliday> existingHolidays)
+    {
+        return GetNationalHolidays(period.SemesterStartDate, period.SemesterEndDate)
+            .Where(holiday => !existingHolidays.Any(existing =>
+                existing.StartDate.Date <= holiday.EndDate && existing.EndDate.Date >= holiday.StartDate))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Western Easter Sunday (Anonymous Gregorian algorithm, Meeus/Jones/Butcher).
+    /// The numbers below are the algorithm's own coefficients.
+    /// </summary>
+    public static DateTime GetEasterSunday(int year)
+    {
+        var a = year % 19;
+        var b = year / 100;
+        var c = year % 100;
+        var d = b / 4;
+        var e = b % 4;
+        var f = (b + 8) / 25;
+        var g = (b - f + 1) / 3;
+        var h = (19 * a + b - d - g + 15) % 30;
+        var i = c / 4;
+        var k = c % 4;
+        var l = (32 + 2 * e + 2 * i - h - k) % 7;
+        var m = (a + 11 * h + 22 * l) / 451;
+        var month = (h + l - 7 * m + 114) / 31;
+        var day = (h + l - 7 * m + 114) % 31 + 1;
+
+        return new DateTime(year, month, day);
+    }
+
+    /// <summary>
+    /// Every date a set of holidays covers, one entry per day.
+    /// </summary>
+    public static List<DateTime> GetHolidayDates(IEnumerable<PublicHoliday> holidays)
+    {
+        return holidays
+            .SelectMany(holiday => Enumerable
+                .Range(0, Math.Max((holiday.EndDate.Date - holiday.StartDate.Date).Days + 1, 0))
+                .Select(offset => holiday.StartDate.Date.AddDays(offset)))
+            .Distinct()
+            .ToList();
+    }
+
+    /// <summary>
+    /// Null when a holiday can be saved; otherwise the message to show.
+    /// </summary>
+    public static string? GetPublicHolidayError(PublicHoliday holiday)
+    {
+        if (string.IsNullOrWhiteSpace(holiday.Name))
+        {
+            return "Holiday name is required.";
+        }
+
+        if (holiday.EndDate.Date < holiday.StartDate.Date)
+        {
+            return "Holiday end date must be on or after its start date.";
+        }
+
+        return null;
+    }
+
+    private static PublicHoliday CreateHoliday(string name, DateTime startDate, DateTime endDate, PublicHolidayStatus status)
+    {
+        return new PublicHoliday { Name = name, StartDate = startDate.Date, EndDate = endDate.Date, Status = status };
     }
     #endregion
 }
