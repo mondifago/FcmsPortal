@@ -1238,6 +1238,26 @@ public static class LogicMethods
         return $"Set the mid-term break for {periodWithoutBreak.DisplayName} in School Settings before creating this learning path.";
     }
 
+    /// <summary>
+    /// A lesson's new date when the current term's start date or mid-term break changes, or null when it stays put.
+    /// Lessons before today never move, and no lesson is moved into the past.
+    /// </summary>
+    public static DateTime? GetRedatedLessonDate(DateTime date, AcademicPeriod oldPeriod, AcademicPeriod newPeriod, DateTime today)
+    {
+        if (date < today.Date)
+        {
+            return null;
+        }
+
+        var newDate = RedateToPeriod(date, oldPeriod, newPeriod);
+        if (newDate == date || newDate < today.Date)
+        {
+            return null;
+        }
+
+        return newDate;
+    }
+
     private static int GetCalendarWeek(DateTime date, DateTime termStart)
     {
         return (GetWeekStart(date) - GetWeekStart(termStart)).Days / FcmsConstants.DAYS_IN_WEEK;
