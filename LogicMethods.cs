@@ -1428,4 +1428,22 @@ public static class LogicMethods
         return new PublicHoliday { Name = name, StartDate = startDate.Date, EndDate = endDate.Date, Status = status };
     }
     #endregion
+
+
+    #region AUTHORIZATION METHODS
+    /// <summary>
+    /// Principal and Admin records can only be managed by Developer and Principal.
+    /// </summary>
+    public static bool CanManageStaffRole(UserRole staffRole, bool isPrincipalOrAbove)
+    {
+        if (isPrincipalOrAbove)
+        {
+            return true;
+        }
+
+        return staffRole != UserRole.Developer &&
+               staffRole != UserRole.Principal &&
+               staffRole != UserRole.Admin;
+    }
+    #endregion
 }
