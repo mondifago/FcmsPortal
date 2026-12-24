@@ -5,21 +5,21 @@ namespace FcmsPortal.Constants
     public static class FcmsConstants
     {
         // Academic Period
-        public const int SEMESTER_1_ENDMONTH = 4;
-        public const int SEMESTER_2_ENDMONTH = 8;
-        public const int SEMESTER_3_ENDMONTH = 12;
+        public const int SEMESTER_1_ENDMONTH = 12;
+        public const int SEMESTER_2_ENDMONTH = 3;
+        public const int SEMESTER_3_ENDMONTH = 7;
 
-        public const int SEMESTER_1_STARTMONTH = 1;
-        public const int SEMESTER_2_STARTMONTH = 5;
-        public const int SEMESTER_3_STARTMONTH = 9;
+        public const int SEMESTER_1_STARTMONTH = 9;
+        public const int SEMESTER_2_STARTMONTH = 1;
+        public const int SEMESTER_3_STARTMONTH = 4;
 
-        public const int SEMESTER_1_STARTDAY = 10;
-        public const int SEMESTER_2_STARTDAY = 10;
-        public const int SEMESTER_3_STARTDAY = 1;
+        public const int SEMESTER_1_STARTDAY = 14;
+        public const int SEMESTER_2_STARTDAY = 11;
+        public const int SEMESTER_3_STARTDAY = 19;
 
-        public const int SEMESTER_1_ENDDAY = 30;
-        public const int SEMESTER_2_ENDDAY = 15;
-        public const int SEMESTER_3_ENDDAY = 15;
+        public const int SEMESTER_1_ENDDAY = 18;
+        public const int SEMESTER_2_ENDDAY = 25;
+        public const int SEMESTER_3_ENDDAY = 23;
         public const int NUMBER_OF_SEMESTERS = 3;
 
         // File Size

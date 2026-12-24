@@ -997,50 +997,38 @@ public static class LogicMethods
     #endregion
 
     #region ACADEMIC PERIOD
-    public static (Semester semester, DateTime startDate, DateTime endDate) GetDefaultSemesterDates()
+    /// <summary>
+    /// The term a new school most likely wants on a given day: January to March is Second Term,
+    /// April to July is Third Term, and August onwards is the new year's First Term.
+    /// </summary>
+    public static (int academicYearStartYear, Semester semester, DateTime startDate, DateTime endDate) GetDefaultSemesterDates(DateTime today)
     {
-        int currentMonth = DateTime.Now.Month;
-
-        // First Semester: January - April
-        if (currentMonth >= FcmsConstants.SEMESTER_1_STARTMONTH && currentMonth <= FcmsConstants.SEMESTER_1_ENDMONTH)
+        if (today.Month <= FcmsConstants.SEMESTER_2_ENDMONTH)
         {
             return (
-                Semester.First,
-                new DateTime(DateTime.Now.Year,
-                    FcmsConstants.SEMESTER_1_STARTMONTH,
-                    FcmsConstants.SEMESTER_1_STARTDAY),
-                new DateTime(DateTime.Now.Year,
-                    FcmsConstants.SEMESTER_1_ENDMONTH,
-                    FcmsConstants.SEMESTER_1_ENDDAY)
-            );
-        }
-        // Second Semester: May - August
-        else if (currentMonth > FcmsConstants.SEMESTER_1_ENDMONTH &&
-                 currentMonth <= FcmsConstants.SEMESTER_2_ENDMONTH)
-        {
-            return (
+                today.Year - 1,
                 Semester.Second,
-                new DateTime(DateTime.Now.Year,
-                    FcmsConstants.SEMESTER_2_STARTMONTH,
-                    FcmsConstants.SEMESTER_2_STARTDAY),
-                new DateTime(DateTime.Now.Year,
-                    FcmsConstants.SEMESTER_2_ENDMONTH,
-                    FcmsConstants.SEMESTER_2_ENDDAY)
+                new DateTime(today.Year, FcmsConstants.SEMESTER_2_STARTMONTH, FcmsConstants.SEMESTER_2_STARTDAY),
+                new DateTime(today.Year, FcmsConstants.SEMESTER_2_ENDMONTH, FcmsConstants.SEMESTER_2_ENDDAY)
             );
         }
-        // Third Semester: September - December
-        else
+
+        if (today.Month <= FcmsConstants.SEMESTER_3_ENDMONTH)
         {
             return (
+                today.Year - 1,
                 Semester.Third,
-                new DateTime(DateTime.Now.Year,
-                    FcmsConstants.SEMESTER_3_STARTMONTH,
-                    FcmsConstants.SEMESTER_3_STARTDAY),
-                new DateTime(DateTime.Now.Year,
-                    FcmsConstants.SEMESTER_3_ENDMONTH,
-                    FcmsConstants.SEMESTER_3_ENDDAY)
+                new DateTime(today.Year, FcmsConstants.SEMESTER_3_STARTMONTH, FcmsConstants.SEMESTER_3_STARTDAY),
+                new DateTime(today.Year, FcmsConstants.SEMESTER_3_ENDMONTH, FcmsConstants.SEMESTER_3_ENDDAY)
             );
         }
+
+        return (
+            today.Year,
+            Semester.First,
+            new DateTime(today.Year, FcmsConstants.SEMESTER_1_STARTMONTH, FcmsConstants.SEMESTER_1_STARTDAY),
+            new DateTime(today.Year, FcmsConstants.SEMESTER_1_ENDMONTH, FcmsConstants.SEMESTER_1_ENDDAY)
+        );
     }
 
     public static (int academicYearStartYear, Semester semester, DateTime semesterStartDate, DateTime semesterEndDate, DateTime? examsStartDate, DateTime? midTermBreakStart, DateTime? midTermBreakEnd)
@@ -1060,9 +1048,9 @@ public static class LogicMethods
         }
         else
         {
-            var (semester, startDate, endDate) = GetDefaultSemesterDates();
+            var (academicYearStartYear, semester, startDate, endDate) = GetDefaultSemesterDates(DateTime.Today);
             return (
-                DateTime.Now.Year,
+                academicYearStartYear,
                 semester,
                 startDate,
                 endDate,
