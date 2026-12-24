@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using FcmsPortal.Constants;
+using System.ComponentModel.DataAnnotations;
 
 namespace FcmsPortal.Models
 {
@@ -20,8 +21,7 @@ namespace FcmsPortal.Models
         [Phone(ErrorMessage = "Invalid phone number.")]
         public string PhoneNumber { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Website URL is required.")]
-        [Url(ErrorMessage = "Invalid URL format.")]
+        [RegularExpression(FcmsConstants.WEBSITE_PATTERN, ErrorMessage = "Enter a valid web address, e.g. www.yourschool.com.")]
         public string WebsiteUrl { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "School address is required.")]
