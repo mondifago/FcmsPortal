@@ -21,7 +21,7 @@ namespace FcmsPortal.Constants
         public const int SEMESTER_2_ENDDAY = 25;
         public const int SEMESTER_3_ENDDAY = 23;
         public const int NUMBER_OF_SEMESTERS = 3;
-
+        public const int SELECTABLE_ACADEMIC_YEARS = 3;
         // File Size
         public const int BYTES_IN_KILOBYTE = 1024;
         public const int KILOBYTES_IN_MEGABYTE = 1024;

@@ -1061,8 +1061,58 @@ public static class LogicMethods
         }
     }
 
+    /// <summary>
+    /// The academic years a form offers: the one today falls in, and the ones after it.
+    /// </summary>
+    public static List<int> GetSelectableAcademicYears(DateTime today)
+    {
+        return Enumerable.Range(GetDefaultSemesterDates(today).academicYearStartYear, FcmsConstants.SELECTABLE_ACADEMIC_YEARS).ToList();
+    }
+
+    /// <summary>
+    /// Null when the selected academic year is the one today falls in; otherwise a warning for the form.
+    /// </summary>
+    public static string? GetAcademicYearWarning(int academicYearStartYear, DateTime today)
+    {
+        var yearToday = GetDefaultSemesterDates(today).academicYearStartYear;
+        if (academicYearStartYear == yearToday)
+        {
+            return null;
+        }
+
+        return $"Today is in the {yearToday}-{yearToday + 1} academic year, but {academicYearStartYear}-{academicYearStartYear + 1} is selected. Please check.";
+    }
+
+    public static bool IsSameTerm(AcademicPeriod? period, int academicYearStartYear, Semester semester)
+    {
+        return period != null &&
+               period.AcademicYearStart.Year == academicYearStartYear &&
+               period.Semester == semester;
+    }
+
+    /// <summary>
+    /// True when the given year and term come after the period.
+    /// </summary>
+    public static bool IsTermAfter(AcademicPeriod period, int academicYearStartYear, Semester semester)
+    {
+        if (academicYearStartYear == period.AcademicYearStart.Year)
+        {
+            return semester > period.Semester;
+        }
+
+        return academicYearStartYear > period.AcademicYearStart.Year;
+    }
+
     public static string? GetAcademicPeriodDateError(AcademicPeriod period)
     {
+        // the year starts the month after Third Term ends, and leaves one extra month for a late Third Term
+        var yearStart = new DateTime(period.AcademicYearStart.Year, FcmsConstants.SEMESTER_3_ENDMONTH, 1).AddMonths(1);
+        var yearEnd = yearStart.AddYears(1).AddMonths(1).AddDays(-1);
+
+        if (period.SemesterStartDate < yearStart || period.SemesterEndDate > yearEnd)
+        {
+            return $"The dates of {period.DisplayName} must fall within its academic year ({yearStart:MMM dd, yyyy} - {yearEnd:MMM dd, yyyy}).";
+        }
         if (period.SemesterStartDate >= period.SemesterEndDate)
         {
             return "Semester start date must be before semester end date.";
